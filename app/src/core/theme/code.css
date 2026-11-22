@@ -1,0 +1,209 @@
+/* mdLeaf — 代码块容器与 token 配色
+   11 个 token 类固定为：com / str / num / key / fn / typ / var / op / tag / attr / builtin
+   配色对照 WCAG 2.1：浅色下每个 token 相对 --bg-code 均 ≥ 4.5:1（实测 6.0–14.8）。 */
+
+/* --------------------------------------------------------------- 代码块外壳 */
+.code-block {
+  margin: var(--gap-block) 0;
+  padding: 12px 14px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-code);
+  line-height: var(--line-height-code);
+  tab-size: 4;
+  -webkit-overflow-scrolling: touch;
+}
+
+.code-block code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--fg);
+}
+
+.inline-code {
+  padding: 0.12em 0.35em;
+  background: var(--bg-code);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* 原始 HTML 降级块 */
+pre.html-block {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-code);
+  line-height: var(--line-height-code);
+  white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------- 浅色 token */
+.tok-com {
+  color: #57606a;
+  font-style: italic;
+}
+
+.tok-str {
+  color: #0a3069;
+}
+
+.tok-num {
+  color: #0550ae;
+}
+
+.tok-key {
+  color: #a40e26;
+  font-weight: 500;
+}
+
+.tok-fn {
+  color: #6639ba;
+}
+
+.tok-typ {
+  color: #953800;
+}
+
+.tok-var {
+  color: #1f2328;
+}
+
+.tok-op {
+  color: #57606a;
+}
+
+.tok-tag {
+  color: #0f6b2f;
+}
+
+.tok-attr {
+  color: #0550ae;
+}
+
+.tok-builtin {
+  color: #0a6375;
+}
+
+/* --------------------------------------------------------------- 深色 token */
+[data-theme="dark"] .tok-com {
+  color: #9198a1;
+}
+
+[data-theme="dark"] .tok-str {
+  color: #a5d6ff;
+}
+
+[data-theme="dark"] .tok-num {
+  color: #79c0ff;
+}
+
+[data-theme="dark"] .tok-key {
+  color: #ff7b72;
+}
+
+[data-theme="dark"] .tok-fn {
+  color: #d2a8ff;
+}
+
+[data-theme="dark"] .tok-typ {
+  color: #ffa657;
+}
+
+[data-theme="dark"] .tok-var {
+  color: #e6edf3;
+}
+
+[data-theme="dark"] .tok-op {
+  color: #9198a1;
+}
+
+[data-theme="dark"] .tok-tag {
+  color: #7ee787;
+}
+
+[data-theme="dark"] .tok-attr {
+  color: #79c0ff;
+}
+
+[data-theme="dark"] .tok-builtin {
+  color: #56d4dd;
+}
+
+/* --------------------------------------------------------------- 打印输出 */
+@media print {
+  .content .code-block {
+    overflow: visible;
+    background: #f6f8fa !important;
+    border-color: #d0d7de !important;
+    break-inside: avoid;
+  }
+
+  /* 纸面没有横向滚动：长行折行，避免被裁掉 */
+  .content .code-block code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .inline-code {
+    background: #f6f8fa !important;
+    border-color: #d0d7de !important;
+    color: #1f2328 !important;
+  }
+
+  /* 深色主题也强制浅色 token，保证打印对比度 */
+  [data-theme="dark"] .tok-com {
+    color: #57606a;
+  }
+
+  [data-theme="dark"] .tok-str {
+    color: #0a3069;
+  }
+
+  [data-theme="dark"] .tok-num {
+    color: #0550ae;
+  }
+
+  [data-theme="dark"] .tok-key {
+    color: #a40e26;
+  }
+
+  [data-theme="dark"] .tok-fn {
+    color: #6639ba;
+  }
+
+  [data-theme="dark"] .tok-typ {
+    color: #953800;
+  }
+
+  [data-theme="dark"] .tok-var {
+    color: #1f2328;
+  }
+
+  [data-theme="dark"] .tok-op {
+    color: #57606a;
+  }
+
+  [data-theme="dark"] .tok-tag {
+    color: #0f6b2f;
+  }
+
+  [data-theme="dark"] .tok-attr {
+    color: #0550ae;
+  }
+
+  [data-theme="dark"] .tok-builtin {
+    color: #0a6375;
+  }
+}

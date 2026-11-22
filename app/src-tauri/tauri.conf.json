@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "mdLeaf",
+  "version": "0.1.0",
+  "identifier": "cn.mdleaf.reader",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:5178",
+    "beforeDevCommand": "",
+    "beforeBuildCommand": ""
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "mdLeaf",
+        "width": 1120,
+        "height": 800,
+        "minWidth": 560,
+        "minHeight": 420,
+        "center": true,
+        "dragDropEnabled": true,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "mdLeaf Contributors",
+    "targets": ["nsis"],
+    "resources": ["resources"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.icns"],
+    "shortDescription": "轻量、离线的 Markdown 阅读器",
+    "longDescription": "mdLeaf 是一个双击即开、全离线的 Markdown 阅读器：大纲、代码高亮、表格、数学公式与图表，全部本地运行。",
+    "category": "Productivity",
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown", "mdown", "mkd", "mdtext"],
+        "name": "Markdown Document",
+        "description": "Markdown 文档",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "skip" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"]
+      }
+    }
+  }
+}

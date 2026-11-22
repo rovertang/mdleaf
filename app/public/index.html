@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="mdLeaf 墨叶 — 轻量、离线、只读的 Markdown 阅读器" />
+  <title>mdLeaf</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/theme/base.css" />
+  <link rel="stylesheet" href="/theme/light.css" />
+  <link rel="stylesheet" href="/theme/code.css" />
+  <link rel="stylesheet" href="/theme/app.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <aside id="toc-panel" class="toc-panel" hidden>
+      <div class="sidebar-tabs">
+        <button id="sidebar-tab-outline" class="sidebar-tab is-active" type="button">大纲</button>
+        <button id="sidebar-tab-files" class="sidebar-tab" type="button" hidden>文件</button>
+      </div>
+      <div id="pane-outline" class="sidebar-pane">
+        <div class="toc-head">
+          <span class="toc-title">目录</span>
+          <button id="toc-numbering" class="toc-numbering" type="button" title="显示 / 隐藏章节编号" aria-pressed="false">编号</button>
+        </div>
+        <nav id="toc" class="toc"></nav>
+      </div>
+      <div id="pane-files" class="sidebar-pane" hidden></div>
+    </aside>
+    <main class="reader">
+      <div id="content" class="content"></div>
+      <div id="welcome" class="welcome">
+        <div class="welcome-inner">
+          <div class="welcome-brand">
+            <div class="welcome-mark-wrap">
+              <svg class="welcome-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                <path class="leaf-body" d="M26 4C14.5 4.5 6.5 11.5 7 20c.2 4.5 3.8 8 8.3 7.8C24.5 27.5 27 16.5 26 4Z" />
+                <path class="leaf-vein" d="M9.5 25C13 18.5 18 12 24.5 6" />
+                <path class="leaf-vein" d="M14 19.5c2.2 0 4 .5 5.5 1.5M17 14.5c1.9 0 3.5.4 4.8 1.2" />
+              </svg>
+            </div>
+            <div class="welcome-title">
+              <span class="welcome-logo">mdLeaf</span>
+              <span class="welcome-logo-zh">墨叶</span>
+            </div>
+            <p class="welcome-tagline">轻量、离线、只读的 Markdown 阅读器</p>
+          </div>
+
+          <div class="welcome-drop">
+            <div class="welcome-drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+                <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </div>
+            <p class="welcome-drop-title">把 Markdown 文件拖到这里</p>
+            <p class="welcome-drop-sub">也可以双击 .md 文件，或从下面打开</p>
+            <div class="welcome-actions">
+              <button id="open-file" class="btn btn-primary" type="button">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5Z" />
+                </svg>
+                打开文件
+              </button>
+              <button id="load-demo" class="btn btn-ghost" type="button">看示例</button>
+            </div>
+          </div>
+
+          <div class="welcome-keys" aria-label="快捷键">
+            <span><kbd>Ctrl</kbd><span class="welcome-key-plus">/</span><kbd>⌘</kbd><span class="welcome-key-plus">+</span><kbd>O</kbd>打开</span>
+            <span><kbd>Ctrl</kbd><span class="welcome-key-plus">/</span><kbd>⌘</kbd><span class="welcome-key-plus">+</span><kbd>F</kbd>查找</span>
+            <span><kbd>Ctrl</kbd><span class="welcome-key-plus">/</span><kbd>⌘</kbd><span class="welcome-key-plus">+</span><kbd>Shift</kbd><kbd>T</kbd>主题</span>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="status" class="status" hidden></div>
+  </div>
+  <script type="module" src="/app/main.js"></script>
+</body>
+</html>

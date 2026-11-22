@@ -1,0 +1,26 @@
+{
+  "name": "mdleaf",
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.28.5",
+  "private": true,
+  "type": "module",
+  "description": "mdLeaf — a lightweight, offline-first Markdown reader",
+  "license": "MIT",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/dev.mjs",
+    "test": "node tools/build.mjs && node --test test/parser.test.mjs test/highlight.test.mjs test/spec.test.mjs test/fixture.test.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke": "node tools/smoke.mjs",
+    "tauri": "node node_modules/@tauri-apps/cli/tauri.js",
+    "desktop:dev": "node tools/build.mjs && node node_modules/@tauri-apps/cli/tauri.js dev",
+    "desktop:build": "node tools/build.mjs && node node_modules/@tauri-apps/cli/tauri.js build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.3",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "katex": "0.16.22"
+  }
+}

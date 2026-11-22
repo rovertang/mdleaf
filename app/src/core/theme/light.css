@@ -1,0 +1,185 @@
+/* mdLeaf — 主题语义变量（浅色 / 深色）
+   app 在 <html> 上用 data-theme 切换；:root 给出与浅色一致的兜底，
+   这样 <body>、原生滚动条、打印输出都能取到颜色。 */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* 背景 */
+  --bg: #ffffff;
+  --bg-soft: #f6f8fa;
+  --bg-muted: #eef2f5;
+  --bg-code: #f6f8fa;
+  --bg-hover: #eef1f4;
+  --bg-elevated: #ffffff;
+
+  /* 前景 */
+  --fg: #1f2328;
+  --fg-muted: #57606a;
+  --fg-subtle: #6e7781;
+
+  /* 线条 / 强调色 */
+  --border: #d8dee4;
+  --border-soft: #e6ebef;
+  --border-strong: #afb8c1;
+  --accent: #16794f;
+  --accent-hover: #0f6b44;
+  --accent-soft: #e4f3ea;
+  --accent-softer: #f2f9f5;
+  --on-accent: #ffffff;
+
+  /* 语义高亮 */
+  --selection: #c9e8d8;
+  --table-stripe: #f6f8fa;
+  --mark-bg: #fff3bf;
+
+  /* GFM 提示块 */
+  --alert-note-fg: #0969da;
+  --alert-note-bg: #ddf4ff;
+  --alert-tip-fg: #1a7f37;
+  --alert-tip-bg: #dafbe1;
+  --alert-important-fg: #8250df;
+  --alert-important-bg: #fbefff;
+  --alert-warning-fg: #9a6700;
+  --alert-warning-bg: #fff8c5;
+  --alert-caution-fg: #cf222e;
+  --alert-caution-bg: #ffebe9;
+
+  /* 文件类型图标 */
+  --file-dir-bg: #fff4d6;
+  --file-dir-fg: #8a5a00;
+  --file-md-bg: #e4f3ea;
+  --file-md-fg: #146b45;
+  --file-img-bg: #efe8ff;
+  --file-img-fg: #6b3fb5;
+  --file-pdf-bg: #ffe8e6;
+  --file-pdf-fg: #b42318;
+  --file-media-bg: #e5f0ff;
+  --file-media-fg: #1f6feb;
+  --file-file-bg: #eef1f4;
+  --file-file-fg: #57606a;
+
+  /* 滚动条（默认隐去，悬停浮现） */
+  --scrollbar-thumb: #c9d1d9;
+  --scrollbar-thumb-hover: #afb8c1;
+
+  /* 阴影 */
+  --shadow: 0 1px 2px rgba(31, 35, 40, 0.08);
+  --shadow-sm: 0 1px 2px rgba(20, 40, 32, 0.06);
+  --shadow-md: 0 8px 24px rgba(20, 40, 32, 0.1);
+  --shadow-lg: 0 24px 60px rgba(20, 40, 32, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0d1117;
+  --bg-soft: #161b22;
+  --bg-muted: #1b2129;
+  --bg-code: #161b22;
+  --bg-hover: #1f262e;
+  --bg-elevated: #1b222b;
+
+  --fg: #e6edf3;
+  --fg-muted: #9198a1;
+  --fg-subtle: #7d8590;
+
+  --border: #30363d;
+  --border-soft: #262d35;
+  --border-strong: #444c56;
+  --accent: #5cc98f;
+  --accent-hover: #7fdcb0;
+  --accent-soft: #173a2b;
+  --accent-softer: #10251c;
+  --on-accent: #08140e;
+
+  --selection: #234a37;
+  --table-stripe: #161b22;
+  --mark-bg: #4a3d14;
+
+  /* GFM 提示块 */
+  --alert-note-fg: #4493f8;
+  --alert-note-bg: rgba(56, 139, 253, 0.15);
+  --alert-tip-fg: #3fb950;
+  --alert-tip-bg: rgba(63, 185, 80, 0.15);
+  --alert-important-fg: #ab7df8;
+  --alert-important-bg: rgba(171, 125, 248, 0.15);
+  --alert-warning-fg: #d29922;
+  --alert-warning-bg: rgba(187, 128, 9, 0.15);
+  --alert-caution-fg: #f85149;
+  --alert-caution-bg: rgba(248, 81, 73, 0.15);
+
+  --file-dir-bg: #3a2f14;
+  --file-dir-fg: #e3b341;
+  --file-md-bg: #14392a;
+  --file-md-fg: #5cc98f;
+  --file-img-bg: #2a2140;
+  --file-img-fg: #c297ff;
+  --file-pdf-bg: #3d1d1b;
+  --file-pdf-fg: #ff8b82;
+  --file-media-bg: #172b45;
+  --file-media-fg: #79b8ff;
+  --file-file-bg: #212830;
+  --file-file-fg: #9198a1;
+
+  --scrollbar-thumb: #3d444d;
+  --scrollbar-thumb-hover: #4d555e;
+
+  --shadow: 0 1px 2px rgba(1, 4, 9, 0.6);
+  --shadow-sm: 0 1px 2px rgba(1, 4, 9, 0.5);
+  --shadow-md: 0 8px 24px rgba(1, 4, 9, 0.45);
+  --shadow-lg: 0 24px 60px rgba(1, 4, 9, 0.6);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+::selection {
+  background: var(--selection);
+}
+
+/* 滚动条：默认透明，指针进入可滚动区域或直接悬停滑块时才浮现（规格 §7） */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: content-box;
+}
+
+.reader:hover::-webkit-scrollbar-thumb,
+.sidebar-pane:hover::-webkit-scrollbar-thumb,
+.code-block:hover::-webkit-scrollbar-thumb,
+.table-wrap:hover::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  background-clip: content-box;
+}
+
+.reader:hover,
+.sidebar-pane:hover,
+.code-block:hover,
+.table-wrap:hover {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}

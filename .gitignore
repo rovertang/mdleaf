@@ -1,0 +1,36 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+server/target/
+app/test/report/
+
+# 本地构建/临时
+temp/
+output/
+*.log
+*.tsbuildinfo
+
+# 运行时二进制资源（由构建脚本生成）
+app/src-tauri/resources/*
+!app/src-tauri/resources/.gitkeep
+
+# 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 本机部署记录（不入库）
+deploy/
+
+# 本地运行配置与环境变量
+config.json
+server.json
+share.json
+.env
+.env.*
+!.env.example

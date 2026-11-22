@@ -1,0 +1,584 @@
+/* mdLeaf — 设计令牌与正文排版
+   加载顺序：base → light（主题变量）→ code（代码块）→ app（外壳）
+   本文件不写死任何颜色，全部取自 light.css 的语义变量。 */
+
+:root {
+  /* 字体栈：中文优先，西文回落系统 UI 字体 */
+  --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    "Hiragino Sans GB", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-body);
+  --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, "SF Mono", Menlo,
+    "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
+
+  /* 字号 / 行高 / 字重 */
+  --font-size: 16px;
+  --font-size-code: 13px;
+  --line-height: 1.75;
+  --line-height-code: 1.6;
+  --line-height-heading: 1.35;
+  --weight-heading: 600;
+  --weight-strong: 600;
+
+  /* 版面尺寸 */
+  --content-width: 860px;
+  --content-padding-y: 48px;
+  --content-padding-x: 32px;
+  --content-padding-bottom: 120px;
+  --radius: 8px;
+  --radius-sm: 4px;
+
+  /* 间距节奏 */
+  --gap-paragraph: 0.9em;
+  --gap-block: 1.2em;
+  --gap-heading: 1.6em;
+
+  /* 标题层级（中文标题 1.35 行高足够呼吸，不做负字距） */
+  --h1-size: 2em;
+  --h2-size: 1.5em;
+  --h3-size: 1.25em;
+  --h4-size: 1.1em;
+  --h5-size: 1em;
+  --h6-size: 0.95em;
+
+  --transition: 0.15s ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--font-body);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+}
+
+/* .welcome / .toc-panel 自带 display，会盖掉 hidden 属性的 UA 样式 */
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+/* ------------------------------------------------------------------ 正文 */
+
+.content {
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  /* 长链接、长英文单词不撑破版面；中文按字断行 */
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-break: normal;
+  text-align: start;
+}
+
+.content > :first-child {
+  margin-top: 0;
+}
+
+.content > :last-child {
+  margin-bottom: 0;
+}
+
+/* 标题：层级之间用字号 + 颜色区分，不依赖过重的字重 */
+.content h1,
+.content h2,
+.content h3,
+.content h4,
+.content h5,
+.content h6 {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-height-heading);
+  color: var(--fg);
+  margin: var(--gap-heading) 0 0.6em;
+  scroll-margin-top: 24px;
+  text-wrap: balance;
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+.content h1 {
+  font-size: var(--h1-size);
+  margin-top: 1.2em;
+  letter-spacing: -0.015em;
+}
+
+.content h2 {
+  font-size: var(--h2-size);
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+
+.content h3 {
+  font-size: var(--h3-size);
+}
+
+.content h4 {
+  font-size: var(--h4-size);
+}
+
+.content h5 {
+  font-size: var(--h5-size);
+}
+
+.content h6 {
+  font-size: var(--h6-size);
+  color: var(--fg-muted);
+}
+
+.content p {
+  margin: var(--gap-paragraph) 0;
+  text-wrap: pretty;
+}
+
+/* 链接：默认不抢视线，悬停加下划线 */
+.content a.md-link,
+.content a {
+  color: var(--accent);
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.content a.md-link:hover,
+.content a:hover {
+  text-decoration: underline;
+}
+
+.content a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.content strong,
+.content b {
+  font-weight: var(--weight-strong);
+}
+
+.content em,
+.content i {
+  font-style: italic;
+}
+
+.content del,
+.content s {
+  color: var(--fg-muted);
+}
+
+.content mark {
+  background: var(--mark-bg);
+  color: inherit;
+  padding: 0 0.15em;
+  border-radius: 2px;
+}
+
+/* 列表：中文正文缩进略小于西文，紧凑列表项不再重复段距 */
+.content ul,
+.content ol {
+  margin: var(--gap-paragraph) 0;
+  padding-left: 1.8em;
+}
+
+.content li {
+  margin: 0.25em 0;
+}
+
+.content li > p {
+  margin: 0.35em 0;
+}
+
+.content ul.tight > li > p,
+.content ol.tight > li > p {
+  margin: 0;
+}
+
+.content li > ul,
+.content li > ol {
+  margin: 0.25em 0;
+}
+
+/* 任务列表：复选框顶到项目符号位置 */
+.content li.task-item {
+  list-style: none;
+  margin-left: -1.4em;
+}
+
+.content .task-checkbox {
+  margin: 0 0.45em 0 0;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
+/* 引用块 */
+.content blockquote {
+  margin: var(--gap-block) 0;
+  padding: 0.3em 1.1em;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--accent-softer);
+  color: var(--fg-muted);
+}
+
+.content blockquote > :first-child {
+  margin-top: 0.4em;
+}
+
+.content blockquote > :last-child {
+  margin-bottom: 0.4em;
+}
+
+.content blockquote blockquote {
+  margin: 0.6em 0;
+}
+
+/* 表格：外层横向滚动，窄屏不挤爆正文 */
+.table-wrap {
+  margin: var(--gap-block) 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  -webkit-overflow-scrolling: touch;
+}
+
+.content table.md-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+.content table.md-table th,
+.content table.md-table td {
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  padding: 8px 14px;
+  vertical-align: top;
+}
+
+.content table.md-table th + th,
+.content table.md-table td + td {
+  border-left: 1px solid var(--border-soft);
+}
+
+.content table.md-table thead th {
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+  font-weight: var(--weight-heading);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.content table.md-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.content table.md-table tbody tr:nth-child(2n) {
+  background: var(--table-stripe);
+}
+
+.content table.md-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+/* 分隔线 */
+.content hr {
+  border: none;
+  border-top: 1px solid var(--border-soft);
+  margin: 2.2em 0;
+}
+
+/* 图片 */
+.content img.md-image,
+.content img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.content figure {
+  margin: var(--gap-block) 0;
+  text-align: center;
+}
+
+.content figcaption {
+  font-size: 0.88em;
+  color: var(--fg-muted);
+  margin-top: 0.5em;
+}
+
+/* 代码：字体与尺寸由 code.css 细化，这里只统一等宽字体 */
+.content code,
+.content kbd,
+.content samp {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.content pre {
+  overflow: auto;
+}
+
+.content kbd {
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0.08em 0.4em;
+  background: var(--bg-soft);
+  color: var(--fg-muted);
+  font-size: 0.82em;
+  box-shadow: 0 1px 0 var(--border-soft);
+}
+
+/* 折叠块 */
+.content details {
+  margin: var(--gap-block) 0;
+  padding: 0.45em 0.9em;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+}
+
+.content summary {
+  cursor: pointer;
+  color: var(--fg);
+  font-weight: var(--weight-heading);
+}
+
+.content summary::marker {
+  color: var(--accent);
+}
+
+/* 原始 HTML 块（allowHtml=false 时的降级展示） */
+.html-block {
+  margin: var(--gap-block) 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--fg-muted);
+}
+
+/* 公式 / 图表占位块（M4 接入 KaTeX / Mermaid 前先保证排版稳定） */
+.math-block,
+.diagram {
+  margin: var(--gap-block) 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  overflow-x: auto;
+}
+
+.math-inline {
+  padding: 0 0.1em;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  color: var(--fg);
+}
+
+.math-src,
+.diagram-src {
+  display: block;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-code);
+  line-height: var(--line-height-code);
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+}
+
+.math-inline .math-src {
+  display: inline;
+  white-space: normal;
+}
+
+/* GFM 提示块（> [!NOTE] 等） */
+.content .md-alert {
+  margin: var(--gap-block) 0;
+  padding: 10px 14px 12px;
+  border-left: 3px solid var(--alert-fg, var(--accent));
+  border-radius: var(--radius-sm);
+  background: var(--alert-bg, var(--bg-soft));
+}
+
+.content .md-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.content .md-alert-title {
+  margin: 0 0 0.3em;
+  color: var(--alert-fg, var(--accent));
+  font-size: 0.92em;
+  font-weight: var(--weight-heading);
+  letter-spacing: 0.02em;
+}
+
+.content .md-alert-note {
+  --alert-fg: var(--alert-note-fg);
+  --alert-bg: var(--alert-note-bg);
+}
+
+.content .md-alert-tip {
+  --alert-fg: var(--alert-tip-fg);
+  --alert-bg: var(--alert-tip-bg);
+}
+
+.content .md-alert-important {
+  --alert-fg: var(--alert-important-fg);
+  --alert-bg: var(--alert-important-bg);
+}
+
+.content .md-alert-warning {
+  --alert-fg: var(--alert-warning-fg);
+  --alert-bg: var(--alert-warning-bg);
+}
+
+.content .md-alert-caution {
+  --alert-fg: var(--alert-caution-fg);
+  --alert-bg: var(--alert-caution-bg);
+}
+
+/* 脚注 */
+.footnotes {
+  margin-top: 3em;
+  padding-top: 1.2em;
+  color: var(--fg-muted);
+  font-size: 0.92em;
+}
+
+.footnotes hr {
+  margin: 0 0 1em;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.footnotes ol {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.footnotes li {
+  margin: 0.45em 0;
+}
+
+.footnotes li > p {
+  margin: 0.2em 0;
+}
+
+.footnote-ref {
+  padding: 0 0.1em;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.footnote-ref a {
+  text-decoration: none;
+}
+
+.footnote-backref {
+  margin-left: 0.35em;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* 章节编号：默认隐藏，由阅读器按需打开 */
+.heading-num,
+.toc-num {
+  display: none;
+}
+
+html[data-numbering="1"] .heading-num,
+html[data-numbering="1"] .toc-num {
+  display: inline;
+  margin-right: 0.35em;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ 打印基础 */
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body {
+    height: auto;
+    min-height: 0;
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  body {
+    font-size: 11.5pt;
+    line-height: 1.7;
+  }
+
+  .content {
+    font-size: 11.5pt;
+    color: #111;
+  }
+
+  .content a {
+    color: #0f5f3d;
+    text-decoration: underline;
+  }
+
+  /* 纸面上点不开链接，把外链地址补在文字后面 */
+  .content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.82em;
+    color: #555;
+    word-break: break-all;
+  }
+
+  .content img,
+  .content figure,
+  .content table,
+  .content blockquote,
+  .math-block,
+  .diagram {
+    break-inside: avoid;
+  }
+
+  .content h1,
+  .content h2,
+  .content h3,
+  .content h4,
+  .content h5,
+  .content h6 {
+    break-after: avoid;
+  }
+
+  .content hr {
+    border-top-color: #ccc;
+  }
+}
