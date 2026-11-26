@@ -87,6 +87,21 @@ mdleaf-serve --config /path/to/server.json
 默认地址：`http://<IP>:8081/`；`/v/<相对路径>` 阅读，`/b/<相对路径>` 浏览目录。
 `base_path` 用于子目录反向代理：代理剥掉 `/mdleaf` 前缀后，通过 `X-Forwarded-Prefix: /mdleaf` 告诉服务真实前缀，前端生成的 API/静态资源地址会自动带上它。服务本身始终只监听根路径，直接访问 `http://<IP>:<端口>/mdleaf/` 不会命中。
 
+Caddy 示例与上面的 `--base-path /mdleaf` 配合使用。代理在剥除前缀后，还需明确传入匹配的请求头。
+
+```caddyfile
+docs.example.com {
+    redir /mdleaf /mdleaf/ 308
+    handle_path /mdleaf/* {
+        reverse_proxy 127.0.0.1:8091 {
+            header_up X-Forwarded-Prefix /mdleaf
+        }
+    }
+}
+```
+
+部署后确认页面中的 `window.__MDLEAF_SERVER__.base` 为 `/mdleaf`，并验证子目录跳转、刷新及文档阅读。直接访问服务端根路径时，该值为空。
+
 ### 配置与服务安装（新）
 
 桌面「共享」面板与服务端现在共用同一份配置文件：
