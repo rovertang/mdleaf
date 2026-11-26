@@ -65,6 +65,28 @@ export interface ServerHooks {
 /** 文件站阅读页内嵌目录的显隐偏好（与桌面端全局侧栏分开记）。 */
 export const SERVER_TOC_KEY = 'mdleaf.server.toc';
 const FULLSCREEN_KEY = 'mdleaf.fullscreen';
+/** 页宽偏好：标准（默认）或较宽；只在文件站页面生效。 */
+const PAGE_WIDTH_KEY = 'mdleaf.server.page-width';
+/** 正文（Markdown）字号偏好：所有 Markdown 阅读页共用并跨会话记住。 */
+const READER_FONT_KEY = 'mdleaf.reader.font-size';
+
+type PageWidth = 'standard' | 'wide';
+
+interface FontChoice {
+  size: number;
+  label: string;
+}
+
+/** 只提供四档常用字号，避免自由输入出现 13.5px 这类不好复现的值。 */
+const FONT_CHOICES: readonly FontChoice[] = [
+  { size: 14, label: '小' },
+  { size: 16, label: '标准' },
+  { size: 18, label: '大' },
+  { size: 20, label: '特大' },
+];
+const DEFAULT_FONT_SIZE = 16;
+/** 正文 16px 时代码块用 13px；换字号时按同一比例缩放代码块。 */
+const CODE_FONT_RATIO = 13 / 16;
 
 let hooks: ServerHooks | null = null;
 let currentPath = '';
@@ -72,10 +94,14 @@ let watchTimer: ReturnType<typeof setInterval> | undefined;
 let watchPath = '';
 let watchEtag = '';
 let watchBusy = false;
+/** 当前文件预览请求；路由切换时中断，避免大文件继续下载并回写页面。 */
+let previewAbort: AbortController | null = null;
 /** 本地预览的下载 Blob URL；切换页面时释放。 */
 let localDownloadUrl: string | null = null;
 /** 页内目录按钮与键盘快捷键（Ctrl+Shift+L）的状态同步。 */
 let tocSyncHandler: (() => void) | null = null;
+/** 字号菜单在页面切换时的清理函数（移除 document 级监听）。 */
+let fontMenuCleanup: (() => void) | null = null;
 
 export function isServerMode(): boolean {
   return typeof window !== 'undefined' && Boolean(window.__MDLEAF_SERVER__);
@@ -103,6 +129,17 @@ const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif', '
 const VIDEO_EXT = new Set(['mp4', 'webm', 'ogv', 'mov', 'm4v']);
 const AUDIO_EXT = new Set(['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac']);
 const MARKDOWN_EXT = new Set(['md', 'markdown', 'mdown', 'mkd', 'mdtext', 'text']);
+/** 非 Markdown 的纯文本扩展名：只有这些进入文本预览，其余（zip/exe/7z…）只给下载。 */
+const TEXT_EXT = new Set([
+  'txt', 'log', 'csv', 'tsv', 'json', 'jsonl', 'xml', 'yaml', 'yml', 'toml', 'ini', 'conf',
+  'cfg', 'properties', 'env', 'sql', 'graphql', 'gql', 'diff', 'patch',
+  'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'css', 'scss', 'sass', 'less', 'html', 'htm',
+  'vue', 'svelte', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'kts', 'swift', 'c', 'h', 'cc',
+  'cpp', 'cxx', 'hpp', 'cs', 'php', 'pl', 'lua', 'r', 'sh', 'bash', 'zsh', 'fish', 'ps1',
+  'bat', 'cmd',
+]);
+/** 在线预览大小上限（字节）：超过后只显示下载卡片，不读取正文。 */
+const PREVIEW_LIMIT = 1024 * 1024;
 
 function encodeRel(rel: string): string {
   return rel
@@ -165,6 +202,98 @@ function formatTime(seconds: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
+/** 开始一次文件预览：中断上一次未完成的请求，避免旧页面回写。 */
+function beginPreview(): AbortController {
+  previewAbort?.abort();
+  const controller = new AbortController();
+  previewAbort = controller;
+  return controller;
+}
+
+function endPreview(controller: AbortController): void {
+  if (previewAbort === controller) previewAbort = null;
+}
+
+/** 离开文件预览（返回目录 / 搜索）时中断仍在进行的请求。 */
+function cancelPreview(): void {
+  previewAbort?.abort();
+  previewAbort = null;
+}
+
+/**
+ * 探测文件总大小。用 `Range: bytes=0-0` 读 `Content-Range`：
+ * 服务端开启 gzip 后 HEAD/GET 的 content-length 会被压缩层去掉，
+ * 只有 206 分片响应仍带准确的 `bytes 0-0/总大小`。取不到时返回 -1。
+ */
+async function probeFileSize(path: string, signal: AbortSignal): Promise<number> {
+  try {
+    const response = await fetch(rawUrl(path), {
+      headers: { Range: 'bytes=0-0' },
+      cache: 'no-store',
+      signal,
+    });
+    const range = response.headers.get('content-range') ?? '';
+    const length = Number(response.headers.get('content-length') ?? '');
+    await response.body?.cancel();
+    if (response.status === 206 || response.status === 416) {
+      const total = Number(range.split('/').pop() ?? '');
+      if (Number.isFinite(total) && total >= 0) return total;
+      return response.status === 416 ? 0 : -1;
+    }
+    return Number.isFinite(length) && length >= 0 ? length : -1;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return -1;
+  }
+}
+
+/**
+ * 读取文本响应；超过 limit 字节时取消读取并返回 null。
+ * 用于 content-length 缺失（分块传输 / 代理剥离）时仍然守住预览上限。
+ */
+async function readTextCapped(
+  response: Response,
+  limit: number,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const body = response.body;
+  if (!body) return response.text();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      if (signal.aborted) throw new DOMException('预览已取消', 'AbortError');
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // 请求被中断时流可能已关闭，忽略释放失败。
+    }
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -193,6 +322,30 @@ function setFullscreen(on: boolean): void {
   localStorage.setItem(FULLSCREEN_KEY, on ? '1' : '0');
 }
 
+function pageWidth(): PageWidth {
+  return document.documentElement.dataset.pageWidth === 'wide' ? 'wide' : 'standard';
+}
+
+/**
+ * 切换站点页宽：标准沿用原来的 1140 / 1060 页面框，较宽放宽版心。
+ * 全屏阅读是文档级功能，优先级更高（CSS 里后定义），两者互不覆盖。
+ */
+function setPageWidth(width: PageWidth): void {
+  document.documentElement.dataset.pageWidth = width;
+  localStorage.setItem(PAGE_WIDTH_KEY, width);
+}
+
+function savedFontSize(): number {
+  const stored = Number(localStorage.getItem(READER_FONT_KEY));
+  return FONT_CHOICES.some((choice) => choice.size === stored) ? stored : DEFAULT_FONT_SIZE;
+}
+
+/** 字号只作用于 Markdown 正文宿主，页面外壳（页头 / 标题栏）保持原尺寸。 */
+function applyFontSize(body: HTMLElement, size: number): void {
+  body.style.setProperty('--font-size', `${size}px`);
+  body.style.setProperty('--font-size-code', `${Math.round(size * CODE_FONT_RATIO)}px`);
+}
+
 function brandMark(): HTMLElement {
   const mark = el('span', 'mdleaf-brand-mark');
   mark.innerHTML = leafMark('leaf-mark');
@@ -215,8 +368,24 @@ function serverHeader(): HTMLElement {
     el('span', 'mdleaf-server-title', serverConfig()?.title ?? 'mdLeaf 文件站'),
   );
 
-  // 站点级功能：主题切换、打开本地 Markdown（所有页面都可用的系统功能）
+  // 站点级功能：页宽、主题切换、打开本地 Markdown（所有页面都可用的系统功能）
   const actions = el('div', 'mdleaf-server-actions');
+
+  const widthBtn = toolButton('', '', () => {
+    setPageWidth(pageWidth() === 'wide' ? 'standard' : 'wide');
+    syncWidth();
+  });
+  const syncWidth = (): void => {
+    const wide = pageWidth() === 'wide';
+    const tip = wide ? '切换为标准页宽' : '切换为较宽页宽';
+    widthBtn.innerHTML = icon(wide ? 'widthNarrow' : 'widthWide');
+    widthBtn.dataset.tip = tip;
+    widthBtn.setAttribute('aria-label', tip);
+    widthBtn.setAttribute('aria-pressed', String(wide));
+    widthBtn.classList.toggle('is-active', wide);
+  };
+  syncWidth();
+
   const theme = toolButton(
     '切换主题（Ctrl+Shift+T）',
     `${icon('moon', 'icon-moon')}${icon('sun', 'icon-sun')}`,
@@ -224,6 +393,7 @@ function serverHeader(): HTMLElement {
   );
   theme.classList.add('mdleaf-server-theme');
   actions.append(
+    widthBtn,
     theme,
     toolButton('打开本地 Markdown（Ctrl+O）', icon('open'), () => hooks?.pickFile()),
   );
@@ -399,6 +569,8 @@ function startWatch(path: string): void {
 async function route(): Promise<void> {
   if (!hooks) return;
   stopWatch();
+  cancelPreview();
+  resetFontMenu();
   resetFind();
   hooks.tocPanel.hidden = true;
   let pathname = decodeURIComponent(window.location.pathname);
@@ -429,6 +601,12 @@ function resetDocMode(): void {
   if (!hooks) return;
   hooks.content.classList.remove('mdleaf-server-doc-mode', 'mdleaf-local-doc');
   releaseLocalDownloadUrl();
+}
+
+/** 页面切换前关闭字号菜单，移除挂在 document 上的监听。 */
+function resetFontMenu(): void {
+  fontMenuCleanup?.();
+  fontMenuCleanup = null;
 }
 
 function releaseLocalDownloadUrl(): void {
@@ -554,6 +732,7 @@ async function runSearch(query: string): Promise<void> {
 async function renderFile(path: string): Promise<void> {
   if (!hooks) return;
   stopWatch();
+  const controller = beginPreview();
   currentPath = path;
   const content = hooks.content;
   content.classList.add('mdleaf-server-wide');
@@ -640,10 +819,41 @@ async function renderFile(path: string): Promise<void> {
     return;
   }
 
+  const isText = MARKDOWN_EXT.has(ext) || TEXT_EXT.has(ext);
+
   try {
-    const response = await fetch(rawUrl(path));
+    // 先只探测大小：未知类型与超大文件都不读取正文。
+    const size = await probeFileSize(path, controller.signal);
+    if (!isText) {
+      renderFileCard({ path, name, ext, size, reason: 'unsupported', headerMeta: meta, wrapper });
+      return;
+    }
+    if (size > PREVIEW_LIMIT) {
+      renderFileCard({ path, name, ext, size, reason: 'too-large', headerMeta: meta, wrapper });
+      return;
+    }
+
+    const response = await fetch(rawUrl(path), { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const text = await response.text();
+    const declared = Number(response.headers.get('content-length') ?? '');
+    if (Number.isFinite(declared) && declared > PREVIEW_LIMIT) {
+      await response.body?.cancel();
+      renderFileCard({ path, name, ext, size: declared, reason: 'too-large', headerMeta: meta, wrapper });
+      return;
+    }
+    const text = await readTextCapped(response, PREVIEW_LIMIT, controller.signal);
+    if (text === null) {
+      renderFileCard({
+        path,
+        name,
+        ext,
+        size: declared > 0 ? declared : -1,
+        reason: 'too-large',
+        headerMeta: meta,
+        wrapper,
+      });
+      return;
+    }
     if (MARKDOWN_EXT.has(ext)) {
       renderDocPage({
         name,
@@ -659,17 +869,72 @@ async function renderFile(path: string): Promise<void> {
       });
       return;
     }
+    const bytes = size > 0 ? size : text.length;
     const pre = el('pre', 'mdleaf-server-text', text);
-    meta.textContent = `${fileTypeLabel(ext)} · ${formatSize(text.length)}`;
-    wrapper.append(pre, serverFooter(`${name} · ${fileTypeLabel(ext)} · ${formatSize(text.length)}`));
+    meta.textContent = `${fileTypeLabel(ext)} · ${formatSize(bytes)}`;
+    wrapper.append(pre, serverFooter(`${name} · ${fileTypeLabel(ext)} · ${formatSize(bytes)}`));
     resetDocMode();
     content.replaceChildren(wrapper);
     hooks.hideStatus();
   } catch (error) {
+    if (isAbortError(error)) return;
     wrapper.append(el('p', 'mdleaf-server-error', `读取失败：${String(error)}`), serverFooter());
     resetDocMode();
     content.replaceChildren(wrapper);
+  } finally {
+    endPreview(controller);
   }
+}
+
+interface FileCardOptions {
+  path: string;
+  name: string;
+  ext: string;
+  /** 字节数；-1 表示大小探测未取到。 */
+  size: number;
+  reason: 'unsupported' | 'too-large';
+  headerMeta: HTMLElement;
+  wrapper: HTMLElement;
+}
+
+/**
+ * 二进制 / 超大文件的下载卡片：不加载正文，只说明原因并给出下载入口。
+ * 这是避免 40 MB 级 zip 被当作文本塞进 <pre> 导致页面卡死的关键分支。
+ */
+function renderFileCard(options: FileCardOptions): void {
+  if (!hooks) return;
+  const { path, name, ext, size, reason, headerMeta, wrapper } = options;
+
+  headerMeta.textContent =
+    size >= 0 ? `${fileTypeLabel(ext)} · ${formatSize(size)}` : fileTypeLabel(ext);
+
+  const card = el('div', 'mdleaf-server-card');
+  const chip = fileChip(ext);
+  chip.classList.add('mdleaf-server-card-icon');
+  const title = el(
+    'p',
+    'mdleaf-server-card-title',
+    reason === 'too-large' ? '文件较大，已跳过在线预览' : '该文件类型不支持在线预览',
+  );
+  const hint = el(
+    'p',
+    'mdleaf-server-card-hint',
+    reason === 'too-large'
+      ? `文件大小 ${size >= 0 ? formatSize(size) : '未知'}，超过 ${formatSize(PREVIEW_LIMIT)} 的在线预览上限，请下载后用本地软件打开。`
+      : '为避免把二进制内容当作文本加载导致页面卡顿，这里只提供下载。',
+  );
+
+  const action = el('a', 'mdleaf-server-card-download');
+  action.href = `${rawUrl(path)}?dl=1`;
+  action.setAttribute('download', name);
+  action.innerHTML = icon('download');
+  action.append('下载文件');
+
+  card.append(chip, title, hint, action);
+  wrapper.append(card, serverFooter(`${name} · ${fileTypeLabel(ext)}`));
+  resetDocMode();
+  hooks.content.replaceChildren(wrapper);
+  hooks.hideStatus();
 }
 
 interface DocPageOptions {
@@ -689,11 +954,12 @@ interface DocPageOptions {
 
 /**
  * 文件站 Markdown 阅读页：与目录 / 图片页同宽的页面框；
- * 站点功能在页头，文档功能（目录 / 打印 / 导出 HTML / 全屏）在文件标题栏，
+ * 站点功能在页头，文档功能（目录 / 打印 / 导出 HTML / 全屏 / 字号）在文件标题栏，
  * 字数与文档信息在页面内页脚，不占用网站级浮层。
  */
 function renderDocPage(options: DocPageOptions): void {
   if (!hooks) return;
+  resetFontMenu();
   const content = hooks.content;
   const { name, text } = options;
 
@@ -752,6 +1018,8 @@ function renderDocPage(options: DocPageOptions): void {
 
   const body = el('div', 'content mdleaf-md-body');
   body.setAttribute('data-md-body', '');
+  let currentFontSize = savedFontSize();
+  applyFontSize(body, currentFontSize);
   const layout = el('div', 'mdleaf-server-doc-layout');
   layout.append(tocAside, body);
 
@@ -772,6 +1040,43 @@ function renderDocPage(options: DocPageOptions): void {
     },
   );
 
+  // 正文字号：按钮 + 下拉菜单，四档常用字号；选择后写入 localStorage，
+  // 之后打开任何 Markdown 文件（含本地预览）都沿用上一次的字号。
+  const fontWrap = el('div', 'mdleaf-server-font-wrap');
+  const fontBtn = toolButton(
+    `字体大小（当前 ${currentFontSize}px）`,
+    '<span class="mdleaf-font-glyph" aria-hidden="true">Aa</span>',
+    () => toggleFontMenu(),
+  );
+  fontBtn.setAttribute('aria-haspopup', 'menu');
+  fontBtn.setAttribute('aria-expanded', 'false');
+
+  const fontMenu = el('div', 'mdleaf-server-font-menu');
+  fontMenu.hidden = true;
+  fontMenu.setAttribute('role', 'menu');
+  fontMenu.setAttribute('aria-label', '正文字号');
+  const fontTitle = el('p', 'mdleaf-server-font-title', '正文字号');
+  fontTitle.setAttribute('role', 'presentation');
+  fontMenu.append(fontTitle);
+  const fontOptions = new Map<number, HTMLButtonElement>();
+  for (const choice of FONT_CHOICES) {
+    const option = el('button', 'mdleaf-server-font-option');
+    option.type = 'button';
+    option.dataset.size = String(choice.size);
+    option.setAttribute('role', 'menuitemradio');
+    const preview = el('span', 'mdleaf-server-font-preview', 'A');
+    preview.style.fontSize = `${choice.size}px`;
+    option.append(
+      preview,
+      el('span', 'mdleaf-server-font-label', choice.label),
+      el('span', 'mdleaf-server-font-px', `${choice.size}px`),
+    );
+    option.addEventListener('click', () => selectFontSize(choice.size));
+    fontOptions.set(choice.size, option);
+    fontMenu.append(option);
+  }
+  fontWrap.append(fontBtn, fontMenu);
+
   function syncToc(): void {
     const visible = !tocAside.hidden;
     tocBtn.classList.toggle('is-active', visible);
@@ -788,12 +1093,75 @@ function renderDocPage(options: DocPageOptions): void {
     fullscreenBtn.classList.toggle('is-active', on);
   }
 
+  function syncFontOptions(): void {
+    const tip = `字体大小（当前 ${currentFontSize}px）`;
+    fontBtn.dataset.tip = tip;
+    fontBtn.setAttribute('aria-label', tip);
+    for (const [size, option] of fontOptions) {
+      const active = size === currentFontSize;
+      option.classList.toggle('is-active', active);
+      option.setAttribute('aria-checked', String(active));
+    }
+  }
+
+  function selectFontSize(size: number): void {
+    currentFontSize = size;
+    applyFontSize(body, size);
+    localStorage.setItem(READER_FONT_KEY, String(size));
+    syncFontOptions();
+    closeFontMenu();
+    fontBtn.focus();
+  }
+
+  let fontMenuOpen = false;
+  const onFontMenuPointerDown = (event: PointerEvent): void => {
+    const target = event.target as Node | null;
+    if (target && fontWrap.contains(target)) return;
+    closeFontMenu();
+  };
+  const onFontMenuKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeFontMenu();
+    fontBtn.focus();
+  };
+
+  function openFontMenu(): void {
+    if (fontMenuOpen) return;
+    fontMenuOpen = true;
+    fontMenu.hidden = false;
+    fontWrap.classList.add('is-open');
+    fontBtn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', onFontMenuPointerDown, true);
+    document.addEventListener('keydown', onFontMenuKeyDown, true);
+    // 键盘用户打开菜单后直接落在当前字号上
+    fontOptions.get(currentFontSize)?.focus();
+  }
+
+  function closeFontMenu(): void {
+    if (!fontMenuOpen) return;
+    fontMenuOpen = false;
+    fontMenu.hidden = true;
+    fontWrap.classList.remove('is-open');
+    fontBtn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onFontMenuPointerDown, true);
+    document.removeEventListener('keydown', onFontMenuKeyDown, true);
+  }
+
+  function toggleFontMenu(): void {
+    if (fontMenuOpen) closeFontMenu();
+    else openFontMenu();
+  }
+
   if (tocSyncHandler) document.removeEventListener('mdleaf:server-toc', tocSyncHandler);
   tocSyncHandler = syncToc;
   document.addEventListener('mdleaf:server-toc', tocSyncHandler);
   syncToc();
   syncFullscreen();
-  tools.append(tocBtn, printBtn, exportBtn, fullscreenBtn);
+  syncFontOptions();
+  fontMenuCleanup = closeFontMenu;
+  tools.append(tocBtn, printBtn, exportBtn, fullscreenBtn, fontWrap);
 
   const back = el('a', 'mdleaf-server-back');
   back.href = '#';
@@ -925,6 +1293,9 @@ export function initServerMode(options: ServerHooks): void {
   // 恢复「全屏阅读」偏好；只作用于 Markdown 阅读页（.mdleaf-server-doc-mode）
   document.documentElement.dataset.fullscreen =
     localStorage.getItem(FULLSCREEN_KEY) === '1' ? '1' : '0';
+  // 恢复站点页宽偏好；正文 Markdown 字号在各阅读页渲染时按 localStorage 应用
+  document.documentElement.dataset.pageWidth =
+    localStorage.getItem(PAGE_WIDTH_KEY) === 'wide' ? 'wide' : 'standard';
   window.addEventListener('popstate', () => {
     void route();
   });

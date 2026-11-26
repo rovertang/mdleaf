@@ -48,9 +48,9 @@ try {
     Pop-Location
 }
 
-$installer = Join-Path $stage 'mdLeaf_0.1.0_x64-setup.exe'
+$installer = Join-Path $stage 'mdLeaf_0.1.1_x64-setup.exe'
 if (-not (Test-Path $installer)) { throw 'installer not produced' }
-$target = Join-Path $outputDir 'mdLeaf_0.1.0_x64-components-setup.exe'
+$target = Join-Path $outputDir 'mdLeaf_0.1.1_x64-components-setup.exe'
 Copy-Item $installer $target -Force
 $size = (Get-Item $target).Length / 1MB
 $hash = (Get-FileHash $target -Algorithm SHA256).Hash

@@ -20,7 +20,7 @@
    ```powershell
    powershell -ExecutionPolicy Bypass -File installer\windows\build-installer.ps1
    ```
-   产物：`output/mdLeaf_0.1.0_x64-components-setup.exe`
+   产物：`output/mdLeaf_0.1.1_x64-components-setup.exe`
 
 国内网络若 Tauri 下载 NSIS 超时，可手动把 `nsis-3.13.zip` 与 `nsis_tauri_utils.dll` 放进 `%LOCALAPPDATA%\tauri\NSIS`。
 

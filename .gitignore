@@ -27,10 +27,13 @@ Thumbs.db
 # 本机部署记录（不入库）
 deploy/
 
-# 本地运行配置与环境变量
+# 本地运行配置、环境变量与密钥
 config.json
 server.json
 share.json
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+id_rsa*

@@ -29,6 +29,8 @@
 - 桌面端「共享」面板：选目录、端口、访问密码，一键启动/停止，显示二维码
 - 独立服务端 `mdleaf-serve`：单文件、零依赖，可部署在 Linux/Windows 服务器
 - 只读、目录浏览、文件名搜索、图片/PDF/视频/音频预览、下载
+- 目录与预览页可切换「标准 / 较宽」页宽；Markdown 阅读页可调正文字号（四档，偏好自动记住）
+- 文本 / Markdown 在线预览上限 1 MB；二进制（zip / exe 等）与超大文件只显示下载卡片，避免大文件卡死页面
 - 可选 Basic Auth；CSP、路径穿越防护、deny 列表
 - Markdown 由浏览器端用同一套渲染核心渲染，与桌面体验一致
 
@@ -39,11 +41,11 @@
 
 | 平台 | 安装包 |
 | --- | --- |
-| Windows | `mdLeaf-0.1.0-windows-x64-setup.exe`（组件可选：桌面 / 关联 .md / 共享组件 / 开机自启） |
+| Windows | 组件化安装器（可选：桌面 / 关联 .md / 共享组件 / 开机自启） |
 | Linux | `.deb` 或 `AppImage` |
 | macOS | Universal / arm64 / x64 `.dmg`（未签名，首次打开需右键「打开」） |
 
-所有安装包与校验和见 GitHub Releases。
+所有安装包与校验和见仓库 Releases 页面；历史版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 快速开始
 

@@ -33,6 +33,12 @@ const PATHS = {
   expand:
     '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/>' +
     '<path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/>',
+  // 页宽：向外展开表示「较宽」，向内收拢表示「标准」
+  widthWide:
+    '<path d="M3 12h18"/><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>',
+  widthNarrow:
+    '<path d="M2 12h8"/><path d="m5 7 5 5-5 5"/>' +
+    '<path d="M22 12h-8"/><path d="m19 7-5 5 5 5"/>',
   collapse:
     '<path d="M4 9h3a2 2 0 0 0 2-2V4"/><path d="M20 9h-3a2 2 0 0 1-2-2V4"/>' +
     '<path d="M20 15h-3a2 2 0 0 0-2 2v3"/><path d="M4 15h3a2 2 0 0 1 2 2v3"/>',

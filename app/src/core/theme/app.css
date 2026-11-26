@@ -1212,6 +1212,20 @@ mark.find-hit-active {
   padding-top: 20px;
 }
 
+/* 站点页宽偏好：标准沿用原来的 1140 / 1060，较宽把版心放宽但保留页边距，
+   在 1440 视口下约为 1280，仍明显窄于全屏阅读；全屏阅读（文档级）在后面定义，
+   优先级更高。仅屏幕生效，不影响打印。 */
+@media screen {
+  html[data-page-width="wide"] .content.mdleaf-server-wide {
+    max-width: clamp(1140px, calc(100vw - 80px), 1480px);
+  }
+
+  html[data-page-width="wide"] .mdleaf-server-page,
+  html[data-page-width="wide"] .mdleaf-server-view {
+    max-width: clamp(1060px, calc(100vw - 160px), 1400px);
+  }
+}
+
 .mdleaf-server-header {
   display: flex;
   align-items: center;
@@ -1700,7 +1714,7 @@ mark.find-hit-active {
   margin-left: auto;
 }
 
-/* Markdown 页标题栏的文档功能：目录 / 打印 / 导出 HTML / 全屏 */
+/* Markdown 页标题栏的文档功能：目录 / 打印 / 导出 HTML / 全屏 / 字号 */
 .mdleaf-server-doc-tools {
   display: flex;
   align-items: center;
@@ -1708,6 +1722,108 @@ mark.find-hit-active {
   margin-right: 2px;
   padding-right: 8px;
   border-right: 1px solid var(--border-soft);
+}
+
+/* 字号按钮与下拉菜单：菜单挂在按钮下方，点击外部或 Esc 关闭 */
+.mdleaf-server-font-wrap {
+  position: relative;
+  display: flex;
+}
+
+.mdleaf-font-glyph {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* 菜单打开时不再弹按钮 tooltip，避免遮住菜单顶部 */
+.mdleaf-server-font-wrap.is-open .mdleaf-server-toolbtn::after {
+  display: none;
+}
+
+.mdleaf-server-font-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: 178px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+
+.mdleaf-server-font-menu[hidden] {
+  display: none;
+}
+
+.mdleaf-server-font-title {
+  margin: 2px 8px 6px;
+  color: var(--fg-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.mdleaf-server-font-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+
+.mdleaf-server-font-option:hover {
+  color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.mdleaf-server-font-option.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mdleaf-server-font-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mdleaf-server-font-preview {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 22px;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+
+.mdleaf-server-font-label {
+  flex: 1 1 auto;
+}
+
+.mdleaf-server-font-px {
+  color: var(--fg-subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mdleaf-server-font-option.is-active .mdleaf-server-font-px {
+  color: var(--accent);
 }
 
 .mdleaf-server-crumb-local {
@@ -1807,6 +1923,71 @@ mark.find-hit-active {
   white-space: pre-wrap;
   word-break: break-word;
   overflow: auto;
+}
+
+/* 二进制 / 超大文件的下载卡片：不渲染正文，只说明原因并给出下载入口，
+   避免大文件被当作文本塞进 <pre> 后拖垮页面。 */
+.mdleaf-server-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 48px 24px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  text-align: center;
+}
+
+.mdleaf-server-card-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.content .mdleaf-server-card-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.content .mdleaf-server-card-hint {
+  max-width: 520px;
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.content .mdleaf-server-card-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -14px var(--accent);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.content .mdleaf-server-card-download:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.mdleaf-server-card-download svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* 文件站 Markdown 阅读页：与目录 / 图片页同宽的居中页面框，目录在框内左侧，

@@ -4,7 +4,7 @@
 
 | 平台 | 脚本 | 产物 |
 | --- | --- | --- |
-| Windows | `windows/build-installer.ps1`（组件勾选，NSIS） | `output/mdLeaf_0.1.0_x64-components-setup.exe` |
+| Windows | `windows/build-installer.ps1`（组件勾选，NSIS） | `output/mdLeaf_0.1.1_x64-components-setup.exe` |
 | Linux | `linux/build-linux.sh`（deb + AppImage） | `output/linux/*.deb`、`*.AppImage` |
 | macOS | `macos/build-macos.sh`（x64 / arm64 / universal） | `output/macos/*.dmg` |
 
@@ -20,7 +20,7 @@
 powershell -ExecutionPolicy Bypass -File installer\release.ps1
 ```
 
-会把各平台产物复制到 `release/v0.1.0/` 并生成 `SHA256SUMS`，可直接上传到 GitHub Release。
+会把各平台产物复制到 `release/v0.1.1/` 并生成 `SHA256SUMS`，可直接上传到仓库 Releases。
 
 ## 注意
 

@@ -44,11 +44,11 @@ mkdmg() {
   rm -rf "$stage"
   echo "  $out"
 }
-mkdmg "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.0_macos_x64.dmg"
-mkdmg "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.0_macos_arm64.dmg"
-mkdmg "src-tauri/target/universal-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.0_macos_universal.dmg"
+mkdmg "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.1_macos_x64.dmg"
+mkdmg "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.1_macos_arm64.dmg"
+mkdmg "src-tauri/target/universal-apple-darwin/release/bundle/macos/mdLeaf.app" "$OUT/mdLeaf_0.1.1_macos_universal.dmg"
 
 echo "[6/6] zip universal app"
 cd "src-tauri/target/universal-apple-darwin/release/bundle/macos"
-ditto -c -k --sequesterRsrc --keepParent mdLeaf.app "$OUT/mdLeaf_0.1.0_macos_universal.app.zip"
+ditto -c -k --sequesterRsrc --keepParent mdLeaf.app "$OUT/mdLeaf_0.1.1_macos_universal.app.zip"
 ls -lh "$OUT"

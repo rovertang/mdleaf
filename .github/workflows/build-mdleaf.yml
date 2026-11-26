@@ -98,7 +98,7 @@ jobs:
           cp -R src-tauri/target/universal-apple-darwin/release/bundle/macos/mdLeaf.app "$STAGE/"
           ln -sfn /Applications "$STAGE/Applications"
           mkdir -p ../output
-          hdiutil create -volname mdLeaf -srcfolder "$STAGE" -ov -format UDZO ../output/mdLeaf-0.1.0-macos-universal.dmg
+          hdiutil create -volname mdLeaf -srcfolder "$STAGE" -ov -format UDZO ../output/mdLeaf-0.1.1-macos-universal.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: mdleaf-macos

@@ -6,7 +6,7 @@ Unicode true
 !include "LogicLib.nsh"
 
 !define APP_NAME "mdLeaf"
-!define APP_VERSION "0.1.0"
+!define APP_VERSION "0.1.1"
 !define APP_PUBLISHER "mdLeaf Contributors"
 !define APP_EXE "mdleaf.exe"
 !define SERVE_EXE "mdleaf-serve.exe"
